@@ -104,3 +104,51 @@ export async function checkStock(material: string, quantity: number): Promise<St
   if (!response.ok) throw new Error('储量查询失败')
   return await response.json()
 }
+
+// 联动结果凭证：灾害事件与损失评估共用同一份联动回执
+
+export type LinkageStepStatus = '挂起' | '已办' | '失败' | '已终止'
+export type LinkageReceiptStatus = '全部完成' | '部分完成' | '已终止'
+
+export interface LinkageStep {
+  key: string
+  module: string
+  label: string
+  status: LinkageStepStatus
+  record_id: number | null
+  record_status: string | null
+  next_action: string | null
+  detail: string
+}
+
+export interface LinkageReceipt {
+  id: number
+  source_module: string
+  source_id: number
+  action: string
+  status: LinkageReceiptStatus
+  steps: LinkageStep[]
+}
+
+export async function getLinkageReceipts(
+  sourceModule: string,
+  sourceId: number,
+): Promise<{ items: LinkageReceipt[]; total: number }> {
+  const query = new URLSearchParams({
+    source_module: sourceModule,
+    source_id: String(sourceId),
+  }).toString()
+  const response = await request(`/api/cross-module/linkage-receipts?${query}`)
+  if (!response.ok) throw new Error('联动结果凭证查询失败')
+  return await response.json()
+}
+
+export async function terminateLinkageReceipt(
+  receiptId: number,
+): Promise<{ ok: boolean; message: string; receipt: LinkageReceipt }> {
+  const response = await request(`/api/cross-module/linkage-receipts/${receiptId}/terminate`, {
+    method: 'POST',
+  })
+  if (!response.ok) throw new Error('联动终止失败')
+  return await response.json()
+}

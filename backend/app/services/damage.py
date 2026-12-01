@@ -33,4 +33,4 @@ class DamageService(BaseModuleService):
                 message += f"；已自动创建恢复重建方案（编号{result.get('方案编号', '')}）"
             else:
                 message += f"；{result.get('message', '已存在关联恢复方案')}"
-        return entry
+        return entry, message

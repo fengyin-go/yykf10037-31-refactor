@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.services.base import BaseModuleService
+from app.services.linkage import RECEIPT_PARTIAL, RECEIPT_TERMINATED, STEP_DONE
 from app.services.orchestrator import on_disaster_event_confirmed
 
 
@@ -28,4 +29,15 @@ class DisasterEventService(BaseModuleService):
             triggered = result.get("triggered_deploys", 0) + result.get("triggered_allocs", 0)
             if triggered > 0:
                 message += f"；同时触发了{triggered}条跨模块联动记录"
+            # 联动结果凭证：只完成部分联动时不返回全部完成
+            receipt = result.get("receipt") or {}
+            status = receipt.get("status")
+            if status == RECEIPT_PARTIAL:
+                unfinished = "、".join(
+                    step["label"] for step in receipt.get("steps", [])
+                    if step["status"] != STEP_DONE
+                )
+                message += f"；联动未全部完成（{unfinished}），详见联动结果凭证"
+            elif status == RECEIPT_TERMINATED:
+                message += "；跨模块联动已终止，不再恢复"
         return entry, message

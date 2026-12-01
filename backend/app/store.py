@@ -15,9 +15,15 @@ class Store:
         self._tables: dict[str, list[dict[str, Any]]] = {
             name: [dict(row) for row in rows] for name, rows in SEED_ROWS.items()
         }
+        # 跨模块联动结果凭证：编排状态，不属于业务模块，不计入概览统计。
+        self._linkage_receipts: list[dict[str, Any]] = []
 
     def module_names(self) -> list[str]:
         return sorted(self._tables)
+
+    def linkage_receipts(self) -> list[dict[str, Any]]:
+        """跨模块联动结果凭证表（灾害事件与损失评估共用的联动回执）。"""
+        return self._linkage_receipts
 
     def rows(self, module: str) -> list[dict[str, Any]]:
         return self._tables.setdefault(module, [])
